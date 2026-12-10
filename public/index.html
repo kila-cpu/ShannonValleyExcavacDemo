@@ -315,15 +315,13 @@ textarea.in{min-height:76px;resize:vertical}
 
 <aside class="side">
   <h1>Shannon Valley · Excavac</h1>
-  <div>Wireframe of the separate Excavac login. Every employee is on the list with their own PIN, shown with the role they hold on this truck.</div>
+  <div>Wireframe of the separate Excavac login. Every employee is on the list with a PIN login (any PIN works in this demo), shown with the role they hold on this truck.</div>
   <h2>Try the flow</h2>
   <ol>
-    <li>Tap <b>Excavac</b> on the Sign In screen, pick a user, enter their PIN</li>
+    <li>Tap <b>Excavac</b> on the Sign In screen, pick a user, enter any PIN</li>
     <li>Clock in from the home screen</li>
     <li>Open <b>Walk-Around Check</b>, <b>Daily Job Card</b> or <b>End of Day Sign-Off</b> in any order</li>
   </ol>
-  <h2>Demo PINs</h2>
-  <table id="pinTable"></table>
   <button class="reset" onclick="resetDemo()">Reset demo data</button>
 </aside>
 
@@ -332,12 +330,12 @@ textarea.in{min-height:76px;resize:vertical}
 <script>
 /* ---------- data ---------- */
 const EMPLOYEES = [
-  {id:1, name:'Seán Murphy',   pin:'1111', role:'Lead Operator / Driver', short:'Lead Operator'},
-  {id:2, name:'Ciarán O’Brien', pin:'2222', role:'Vac Operator', short:'Vac Operator'},
-  {id:3, name:'Darren Walsh',  pin:'3333', role:'Banksman / Helper', short:'Banksman'},
-  {id:4, name:'Tomás Ryan',    pin:'4444', role:'Driver', short:'Driver'},
-  {id:5, name:'Aoife Byrne',   pin:'5555', role:'Trainee Operator', short:'Trainee'},
-  {id:6, name:'Martin Keane',  pin:'6666', role:'Supervisor', short:'Supervisor'},
+  {id:1, name:'Seán Murphy',   role:'Lead Operator / Driver', short:'Lead Operator'},
+  {id:2, name:'Ciarán O’Brien', role:'Vac Operator', short:'Vac Operator'},
+  {id:3, name:'Darren Walsh',  role:'Banksman / Helper', short:'Banksman'},
+  {id:4, name:'Tomás Ryan',    role:'Driver', short:'Driver'},
+  {id:5, name:'Aoife Byrne',   role:'Trainee Operator', short:'Trainee'},
+  {id:6, name:'Martin Keane',  role:'Supervisor', short:'Supervisor'},
 ];
 const TRUCKS = [
   {id:'EV-01', name:'Excavac EV-01', reg:'221-L-4567', make:'Scania P410 · Vac Ex 12'},
@@ -493,7 +491,7 @@ SCREENS.login.cls='on-dark';
 function doLogin(){
   const u=emp(V.pickUser);
   if(!u){V.loginErr='Select a user first';return render()}
-  if(V.pin!==u.pin){V.loginErr='Incorrect PIN for '+first(u.name);V.pin='';return render()}
+  if(!V.pin.trim()){V.loginErr='Enter your pin';return render()}
   S.userId=u.id;save();V.pin='';V.loginErr='';go('home');
 }
 
@@ -795,7 +793,6 @@ SHEETS.sign=()=>`<div class="scrim"><div class="sheet"><div class="grab"></div><
 SHEETS.sign.after=()=>initPad('#pad',V.draft.sig);
 
 /* ---------- boot ---------- */
-document.getElementById('pinTable').innerHTML=EMPLOYEES.map(e=>`<tr><td>${e.name}</td><td>${e.short}</td><td><b>${e.pin}</b></td></tr>`).join('');
 go(S.userId?'home':'signin');
 </script>
 </body>
