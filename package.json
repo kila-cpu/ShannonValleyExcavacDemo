@@ -1,0 +1,13 @@
+{
+  "name": "shannonvalleyexcavacdemo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shannon Valley Excavac app wireframe: separate PIN login, walk-around checks, daily job cards and end-of-day sign-off",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
