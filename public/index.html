@@ -122,9 +122,6 @@ svg{display:block}
 .qa.done-card{background:#fff;color:var(--ink);border:1.5px solid var(--green)}
 .qa.done-card .ic{background:var(--green-bg);color:var(--green)}
 .qa.done-card .s{color:var(--green);opacity:1;font-weight:600}
-.qa.locked{background:#a3a3a6;cursor:not-allowed}
-.qa.locked .ic{background:transparent}
-.qa.locked .s{display:none}
 .qa .lock{margin-left:auto;background:#1f2228;color:#fff;border-radius:22px;padding:7px 10px;font-size:12px;flex-shrink:0;font-weight:700;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .ver{text-align:center;color:var(--muted);font-size:13px;padding:6px 0 18px}
 
@@ -322,9 +319,8 @@ textarea.in{min-height:76px;resize:vertical}
   <h2>Try the flow</h2>
   <ol>
     <li>Tap <b>Excavac</b> on the Sign In screen, pick a user, enter their PIN</li>
-    <li>Clock in, then do the <b>Walk-Around Check</b></li>
-    <li>That unlocks the <b>Daily Job Card</b></li>
-    <li>Fill in a job card, then <b>End of Day Sign-Off</b> with a signature</li>
+    <li>Clock in from the home screen</li>
+    <li>Open <b>Walk-Around Check</b>, <b>Daily Job Card</b> or <b>End of Day Sign-Off</b> in any order</li>
   </ol>
   <h2>Demo PINs</h2>
   <table id="pinTable"></table>
@@ -511,7 +507,6 @@ SCREENS.home=()=>{
      : c.in ? `<button class="btn-out" onclick="sheet('clockout')">${I.clockIn}Clock Out</button>`
      : `<button class="btn-in" onclick="clockIn()">${I.tick}Clock In</button>`;
   const card=(o)=>{
-    if(o.locked) return `<div class="qa locked"><div class="ic">${o.icon}</div><div><div class="t">${o.t}</div><div class="s">${o.s}</div></div><div class="lock">${I.lock}${o.locked}</div></div>`;
     return `<button class="qa ${o.done?'done-card':''}" onclick="${o.on}"><div class="ic">${o.done?I.tick:o.icon}</div><div><div class="t">${o.t}</div><div class="s">${o.s}</div></div><span class="chev">${I.chev}</span></button>`;
   };
   return `${statusbar()}<div class="body">
@@ -525,10 +520,10 @@ SCREENS.home=()=>{
     <div class="steps"><div class="step ${stepCls(0)}"><div class="bar"></div>Walk-around</div><div class="step ${stepCls(1)}"><div class="bar"></div>Job card</div><div class="step ${stepCls(2)}"><div class="bar"></div>Sign-off</div></div></div>
   <div class="sec"><div class="sec-title">Quick Access</div>
     ${card(w?{done:1,icon:I.clip,t:'Walk-Around Check',s:'Done at '+hm(w.at)+(w.defects?` · ${w.defects} defect${w.defects>1?'s':''}`:' · NIL defects'),on:"go('walkList')"}
-             :{icon:I.clip,t:'Walk-Around Check',s:'Complete before using the truck',on:"newWalk()",locked:c.in?null:'Clock in first'})}
-    ${card({icon:I.wrench,t:'Daily Job Card',s:jobs.length?`${done} completed${active?` · ${active} in progress`:''}`:'Log each job done on the Excavac',on:"go('jobList')",locked:w?null:'Checklist first'})}
+             :{icon:I.clip,t:'Walk-Around Check',s:'Complete before using the truck',on:"newWalk()"})}
+    ${card({icon:I.wrench,t:'Daily Job Card',s:jobs.length?`${done} completed${active?` · ${active} in progress`:''}`:'Log each job done on the Excavac',on:"go('jobList')"})}
     ${card(so?{done:1,icon:I.pen,t:'End of Day Sign-Off',s:'Signed off at '+hm(so.at),on:"go('signDone')"}
-              :{icon:I.pen,t:'End of Day Sign-Off',s:'Sign off your day’s work',on:"go('signoff')",locked:!w?'Checklist first':(!done?'Job card first':null)})}
+              :{icon:I.pen,t:'End of Day Sign-Off',s:'Sign off your day’s work',on:"go('signoff')"})}
   </div>
   <div class="ver">Excavac · App Version : 1.0.0</div>
   </div>${tabs('home')}`;
@@ -550,7 +545,6 @@ SCREENS.walkList=()=>{
   </div><div class="pinned">${myWalkToday()?'':`<button class="bar-btn" onclick="newWalk()">+ New Walk-Around Check</button>`}</div>`;
 };
 function newWalk(){
-  if(!clockRec().in){toast('Clock in first');return}
   V.draft={kind:'walk',truck:S.truck,odo:'',hrs:'',vac:'',notes:'',items:{},rem:{},nil:false,photos:0,sig:null,err:''};
   go('walkForm');
 }
@@ -597,7 +591,7 @@ function submitWalk(){
   if(err){d.err=err;return keepScroll(()=>{})}
   S.truck=d.truck;
   S.walk.push({id:'WA-'+(S.seq.wa++),uid:S.userId,truck:d.truck,at:new Date().toISOString(),odo:d.odo,hrs:d.hrs,vac:d.vac,notes:d.notes,defects:fails.length,items:d.items,rem:d.rem,sig:d.sig,photos:d.photos});
-  save();V.draft=null;go('home');toast(fails.length?'Submitted · defects sent to workshop':'Walk-around submitted · Job Card unlocked');
+  save();V.draft=null;go('home');toast(fails.length?'Submitted · defects sent to workshop':'Walk-around submitted');
 }
 
 /* ---------- JOB CARDS ---------- */
@@ -649,7 +643,7 @@ function submitJob(){
   if(at(d.to)<=at(d.from)){d.err='Finish time must be after start time';return keepScroll(()=>{})}
   if(!d.sig){d.err='Signature required to finish the job';return keepScroll(()=>{})}
   S.jobs.push({id:d.id,uid:S.userId,truck:S.truck,status:'Completed',client:d.client,site:d.site,desc:d.desc,crew:[S.userId],start:at(d.from),end:at(d.to),loads:d.loads,photos:d.photos,sig:d.sig});
-  S.seq.jc++;save();V.draft=null;go('jobList');toast('Job card submitted · Sign-off unlocked');
+  S.seq.jc++;save();V.draft=null;go('jobList');toast('Job card submitted');
 }
 
 /* ---------- SIGN-OFF ---------- */
@@ -666,7 +660,7 @@ SCREENS.signoff=()=>{
   return `${subHeader('End of Day Sign-Off',"go('home')")}<div class="body"><div class="form" style="padding-bottom:30px">
     <div class="info"><div>Employee : <b>${esc(first(u.name))}</b></div><div>Date : ${fmtDate(new Date())}</div><div>Role : <b>${esc(u.short)}</b></div><div>Truck : <b>${t.id}</b></div></div>
     <div class="panel"><div class="panel-h">Today's Work</div><div class="sum">
-      <div class="r"><span>Walk-around</span><span style="color:var(--green)">Done ${hm(w.at)}${w.defects?` · ${w.defects} defect(s)`:''}</span></div>
+      <div class="r"><span>Walk-around</span>${w?`<span style="color:var(--green)">Done ${hm(w.at)}${w.defects?` · ${w.defects} defect(s)`:''}</span>`:`<span style="color:var(--red)">Not done today</span>`}</div>
       ${done.map(j=>`<div class="r"><span>${j.id} · ${esc(j.site)}</span><span>${dur(j.start,j.end)}</span></div>`).join('')}
       <div class="r"><span>Jobs completed</span><span>${done.length}</span></div>
       <div class="r"><span>Time on jobs</span><span>${Math.floor(jobMins/60)}h ${pad(Math.round(jobMins%60))}m</span></div>
@@ -679,9 +673,9 @@ SCREENS.signoff=()=>{
       <div style="margin-top:12px;font-weight:700">Total worked: ${Math.floor(worked/60)}h ${pad(worked%60)}m</div>
     </div>
     ${/Driver|Lead/.test(u.role)?`<div class="panel"><div class="panel-h">Closing Readings</div>
-      <div class="grid2"><div><label class="lbl">Odometer (km) *</label><input class="in" placeholder="${esc(w.odo)}" value="${esc(d.odo)}" oninput="V.draft.odo=this.value"></div>
-      <div><label class="lbl">Engine hours *</label><input class="in" placeholder="${esc(w.hrs)}" value="${esc(d.hrs)}" oninput="V.draft.hrs=this.value"></div></div>
-      <label class="lbl">Vacuum / PTO hours *</label><input class="in" placeholder="${esc(w.vac)}" value="${esc(d.vac)}" oninput="V.draft.vac=this.value"></div>`:''}
+      <div class="grid2"><div><label class="lbl">Odometer (km) *</label><input class="in" placeholder="${esc(w?w.odo:'')}" value="${esc(d.odo)}" oninput="V.draft.odo=this.value"></div>
+      <div><label class="lbl">Engine hours *</label><input class="in" placeholder="${esc(w?w.hrs:'')}" value="${esc(d.hrs)}" oninput="V.draft.hrs=this.value"></div></div>
+      <label class="lbl">Vacuum / PTO hours *</label><input class="in" placeholder="${esc(w?w.vac:'')}" value="${esc(d.vac)}" oninput="V.draft.vac=this.value"></div>`:''}
     <label class="lbl strong">End of day truck checks</label>
     <div class="cb-list">${EOD.map((e,i)=>`<button class="cb" onclick="V.draft.eod[${i}]=!V.draft.eod[${i}];keepScroll(()=>{})"><span class="chk ${d.eod[i]?'ok':''}">${d.eod[i]?I.tick:''}</span>${e}</button>`).join('')}</div>
     <label class="lbl">Defects / issues for the workshop</label><textarea class="in" placeholder="Leave blank if none" oninput="V.draft.defects=this.value">${esc(d.defects)}</textarea>
@@ -788,7 +782,7 @@ SHEETS.users=()=>`<div class="scrim" onclick="if(event.target===this)closeSheet(
   <div class="user-list">${EMPLOYEES.map(e=>`<button class="user-row" onclick="V.pickUser=${e.id};V.loginErr='';V.sheet=null;render();setTimeout(()=>document.getElementById('pin').focus(),50)"><span class="av">${ini(e.name)}</span><div><div class="nm">${esc(e.name)}</div><div class="rl">${esc(e.role)}</div></div>${V.pickUser===e.id?`<span class="tick">${I.tick}</span>`:''}</button>`).join('')}</div></div></div>`;
 SHEETS.clockout=()=>{const c=clockRec();return `<div class="scrim" onclick="if(event.target===this)closeSheet()"><div class="sheet"><div class="grab"></div><h3>Clock Out</h3><div class="sub">${mySignToday()?'':'You haven’t signed off today. Clocking out from End of Day Sign-Off is recommended.'}</div>
   <div class="sum"><div class="r"><span>Truck</span><span>${truck().name}</span></div><div class="r"><span>Clocked in</span><span>${hm(c.in)}</span></div><div class="r"><span>Now</span><span>${hm(new Date())}</span></div></div>
-  <div class="sheet-btns"><button class="b-cancel" onclick="closeSheet()">Cancel</button>${myWalkToday()&&myJobsToday().some(j=>j.status==='Completed')&&!mySignToday()?`<button class="b-go" onclick="go('signoff')">Go to Sign-Off</button>`:`<button class="b-dark" onclick="S.clock[ck()].out=new Date().toISOString();save();closeSheet();toast('Clocked out')">Clock Out</button>`}</div></div></div>`};
+  <div class="sheet-btns"><button class="b-cancel" onclick="closeSheet()">Cancel</button>${!mySignToday()?`<button class="b-go" onclick="go('signoff')">Go to Sign-Off</button>`:`<button class="b-dark" onclick="S.clock[ck()].out=new Date().toISOString();save();closeSheet();toast('Clocked out')">Clock Out</button>`}</div></div></div>`};
 SHEETS.switch=()=>`<div class="scrim" onclick="if(event.target===this)closeSheet()"><div class="sheet"><div class="grab"></div><h3>Switch Truck</h3><div class="sub">Move to another Excavac unit. Your role stays the same.</div>
   ${TRUCKS.map(t=>`<button class="type-opt" style="${t.id===S.truck?'border-color:var(--brand)':''}" onclick="S.truck='${t.id}';save();closeSheet();toast('Switched to ${t.name}')"><span class="ic">${I.truck}</span><div><b>${t.name}</b><span>${t.reg} · ${t.make}</span></div>${t.id===S.truck?`<span style="margin-left:auto;color:var(--brand)">${I.tick}</span>`:''}</button>`).join('')}
   <div class="sheet-btns"><button class="b-cancel" onclick="closeSheet()">Cancel</button></div></div></div>`;
