@@ -250,9 +250,6 @@ textarea.in{min-height:76px;resize:vertical}
 .jsum-desc{margin-top:6px;color:#333}
 .jsum-foot{display:flex;gap:12px;align-items:center;margin-top:8px;font-size:12.5px;color:var(--muted)}
 .jsum-foot button{margin-left:auto;color:var(--brand);font-weight:700;font-size:12.5px}
-.stepper{display:flex;align-items:center;background:#fff;border:1px solid #dcdce0;border-radius:12px;overflow:hidden;width:170px}
-.stepper button{width:54px;height:48px;font-size:24px;font-weight:600;color:var(--brand)}
-.stepper span{flex:1;text-align:center;font-size:18px;font-weight:700}
 
 /* sign-off */
 .sig-pad-wrap{background:#fff;border:1.5px dashed #b8b8be;border-radius:14px;position:relative;overflow:hidden}
@@ -411,7 +408,6 @@ const clockRec=()=>S.clock[ck()]||{};
 const myWalkToday=()=>S.walk.find(w=>w.uid===S.userId&&w.truck===S.truck&&isToday(w.at));
 const myJobsToday=()=>S.jobs.filter(j=>j.crew.includes(S.userId)&&j.truck===S.truck&&isToday(j.start));
 const mySignToday=()=>S.signoff.find(s=>s.uid===S.userId&&s.date===today());
-const nLoads=j=>Array.isArray(j.loads)?j.loads.length:(+j.loads||0);
 const dur=(a,b)=>{const m=Math.max(0,Math.round((new Date(b)-new Date(a))/60000));return Math.floor(m/60)+'h '+pad(m%60)+'m'};
 function weekRange(){const d=new Date();const day=(d.getDay()+6)%7;const m=new Date(d);m.setDate(d.getDate()-day);const f=new Date(m);f.setDate(m.getDate()+4);const o={day:'numeric',month:'short',year:'numeric'};return m.toLocaleDateString('en-GB',o)+' – '+f.toLocaleDateString('en-GB',o)}
 
@@ -622,7 +618,7 @@ SCREENS.jobList=()=>{
   </div><div class="pinned"><button class="bar-btn" onclick="startJob()">+ New Job Card</button></div>`;
 };
 function startJob(){
-  V.draft={kind:'job',id:'EVJ-'+String(S.seq.jc).padStart(4,'0'),client:'',site:'',desc:'',from:hm(new Date()),to:'',loads:0,photos:0,sig:null,err:''};
+  V.draft={kind:'job',id:'EVJ-'+String(S.seq.jc).padStart(4,'0'),client:'',site:'',desc:'',from:hm(new Date()),to:'',photos:0,sig:null,err:''};
   go('jobForm');
 }
 SCREENS.jobForm=()=>{
@@ -638,8 +634,6 @@ SCREENS.jobForm=()=>{
       <div><label class="lbl">Start time *</label><input class="in" type="time" value="${esc(d.from)}" onchange="V.draft.from=this.value"></div>
       <div><label class="lbl">Finish time *</label><input class="in" type="time" value="${esc(d.to)}" onchange="V.draft.to=this.value"></div>
     </div>
-    <label class="lbl">Loads tipped</label>
-    <div class="stepper"><button onclick="V.draft.loads=Math.max(0,V.draft.loads-1);keepScroll(()=>{})">&minus;</button><span>${d.loads}</span><button onclick="V.draft.loads++;keepScroll(()=>{})">+</button></div>
     <div class="photos-h">${I.camSm}Photos (${d.photos}/6)</div>
     <div class="photos">${Array.from({length:d.photos},(_,i)=>`<div class="ph filled">${I.camSm}<small>JOB_${3100+i}</small></div>`).join('')}${d.photos<6?`<button class="ph" onclick="V.draft.photos++;keepScroll(()=>{})">${I.cam}Add Photo</button>`:''}</div>
     <label class="lbl">Signature *</label>
@@ -653,7 +647,7 @@ function submitJob(){
   const at=t=>{const x=new Date();const[h,m]=t.split(':');x.setHours(+h,+m,0,0);return x.toISOString()};
   if(at(d.to)<=at(d.from)){d.err='Finish time must be after start time';return keepScroll(()=>{})}
   if(!d.sig){d.err='Signature required to finish the job';return keepScroll(()=>{})}
-  S.jobs.push({id:d.id,uid:S.userId,truck:S.truck,status:'Completed',client:d.client,site:d.site,desc:d.desc,crew:[S.userId],start:at(d.from),end:at(d.to),loads:d.loads,photos:d.photos,sig:d.sig});
+  S.jobs.push({id:d.id,uid:S.userId,truck:S.truck,status:'Completed',client:d.client,site:d.site,desc:d.desc,crew:[S.userId],start:at(d.from),end:at(d.to),photos:d.photos,sig:d.sig});
   S.seq.jc++;save();V.draft=null;go('jobList');toast('Job card submitted');
 }
 
@@ -662,7 +656,6 @@ const EOD=['Debris tank emptied & rinsed','Filters / cyclone cleaned','Hoses, bo
 SCREENS.signoff=()=>{
   const u=me(),t=truck(),c=clockRec(),w=myWalkToday(),jobs=myJobsToday(),d=V.draft&&V.draft.kind==='so'?V.draft:(V.draft={kind:'so',finish:hm(new Date()),brk:'30',odo:'',hrs:'',vac:'',eod:{},defects:'',sig:null,err:''});
   const done=jobs.filter(j=>j.status==='Completed'),open=jobs.filter(j=>j.status==='Active');
-  const loads=done.reduce((n,j)=>n+nLoads(j),0);
   const jobMins=done.reduce((n,j)=>n+(new Date(j.end)-new Date(j.start))/60000,0);
   const firstJob=jobs.map(j=>j.start).sort()[0];const start=c.in&&(!firstJob||c.in<firstJob)?hm(c.in):(firstJob?hm(firstJob):'07:00');
   const [sh,sm]=start.split(':').map(Number),[fh,fm]=(d.finish||'0:0').split(':').map(Number);
@@ -674,7 +667,6 @@ SCREENS.signoff=()=>{
       <div class="r"><span>Walk-around</span>${w?`<span style="color:var(--green)">Done ${hm(w.at)}${w.defects?` · ${w.defects} defect(s)`:''}</span>`:`<span style="color:var(--red)">Not done today</span>`}</div>
       <div class="r"><span>Jobs completed</span><span>${done.length}</span></div>
       <div class="r"><span>Time on jobs</span><span>${Math.floor(jobMins/60)}h ${pad(Math.round(jobMins%60))}m</span></div>
-      <div class="r"><span>Loads tipped</span><span>${loads}</span></div>
     </div>${open.length?`<div class="err" style="margin-top:10px">${open.length} job card still in progress – it will be left open.</div>`:''}</div>
     <div class="panel"><div class="panel-h">Jobs Today <span class="st ok">${done.length} job${done.length===1?'':'s'}</span></div>
       ${done.length?done.sort((a,b)=>a.start.localeCompare(b.start)).map(j=>`<div class="jsum">
@@ -682,7 +674,7 @@ SCREENS.signoff=()=>{
         <div class="jsum-site">${esc(j.site)}</div>
         <div class="jsum-meta">${esc(j.client)}</div>
         <div class="jsum-desc">${esc(j.desc)}</div>
-        <div class="jsum-foot"><span>${nLoads(j)} load${nLoads(j)===1?'':'s'} tipped</span><span>${j.photos||0} photo${j.photos===1?'':'s'}</span>${j.sig?`<span style="color:var(--green);font-weight:600">Signed</span>`:''}<button onclick="viewPdf('job','${j.id}')">View PDF</button></div>
+        <div class="jsum-foot"><span>${j.photos||0} photo${j.photos===1?'':'s'}</span>${j.sig?`<span style="color:var(--green);font-weight:600">Signed</span>`:''}<button onclick="viewPdf('job','${j.id}')">View PDF</button></div>
       </div>`).join(''):`<div class="empty" style="padding:14px"><b style="font-size:14px">No job cards today</b>Add them from Daily Job Card</div>`}
     </div>
     <div class="panel"><div class="panel-h">Hours</div>
@@ -782,7 +774,7 @@ SCREENS.pdf=()=>{
     <table><tr><th>Item</th><th style="width:60px">Checked</th><th>Remark</th></tr>${CHECKS.map(s=>`<tr><td class="sh2" colspan="3">${s.sec}</td></tr>`+s.items.map((it,i)=>{const v=(w.items||{})[s.sec+i]||'ok';return `<tr><td>${it}</td><td style="color:${v==='no'?'#d92d20':'#17a24a'};font-weight:700">${v==='no'?'DEFECT':'OK'}</td><td>${esc((w.rem||{})[s.sec+i]||'')}</td></tr>`}).join('')).join('')}</table>
     <h4>Remarks</h4><div>${esc(w.notes)||'—'}</div><h4>Signature</h4>${w.sig?`<img src="${w.sig}">`:`<i style="color:#999">${esc(emp(w.uid).name)} (signed on device)</i>`}`;
   } else if(kind==='job'){const j=S.jobs.find(x=>x.id===id);title=j.id;
-    html=head('Daily Job Card',j.id)+`<table><tr><td><b>Employee</b><br>${esc(emp(j.uid).name)}</td><td><b>Truck</b><br>${j.truck}</td></tr><tr><td><b>Client</b><br>${esc(j.client)}</td><td><b>Site</b><br>${esc(j.site)}</td></tr><tr><td><b>Date</b><br>${fmtDate(j.start)}</td><td><b>Time</b><br>${hm(j.start)} – ${hm(j.end)} (${dur(j.start,j.end)})</td></tr><tr><td colspan="2"><b>Work done</b><br>${esc(j.desc)}</td></tr><tr><td><b>Loads tipped</b><br>${nLoads(j)}</td><td><b>Photos</b><br>${j.photos||0}</td></tr></table>
+    html=head('Daily Job Card',j.id)+`<table><tr><td><b>Employee</b><br>${esc(emp(j.uid).name)}</td><td><b>Truck</b><br>${j.truck}</td></tr><tr><td><b>Client</b><br>${esc(j.client)}</td><td><b>Site</b><br>${esc(j.site)}</td></tr><tr><td><b>Date</b><br>${fmtDate(j.start)}</td><td><b>Time</b><br>${hm(j.start)} – ${hm(j.end)} (${dur(j.start,j.end)})</td></tr><tr><td colspan="2"><b>Work done</b><br>${esc(j.desc)}</td></tr><tr><td colspan="2"><b>Photos</b><br>${j.photos||0}</td></tr></table>
     <h4>Signature</h4>${j.sig?`<img src="${j.sig}">`:`<i style="color:#999">${esc(emp(j.uid).name)} (signed on device)</i>`}`;
   } else {const s=S.signoff.find(x=>x.id===id),jobs=S.jobs.filter(j=>j.crew.includes(s.uid)&&j.start.slice(0,10)===s.date&&j.status==='Completed');title=s.id;
     html=head('End of Day Sheet',s.id)+`<table><tr><td><b>Employee</b><br>${esc(emp(s.uid).name)}</td><td><b>Role on truck</b><br>${esc(emp(s.uid).role)}</td></tr><tr><td><b>Truck</b><br>${s.truck}</td><td><b>Date</b><br>${fmtDate(s.at)}</td></tr><tr><td><b>Hours</b><br>${s.start} – ${s.finish}, ${s.brk} min break</td><td><b>Closing readings</b><br>${s.odo?esc(s.odo)+' km · '+esc(s.hrs)+' hrs · '+esc(s.vac)+' vac':'—'}</td></tr></table>
