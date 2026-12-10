@@ -350,6 +350,7 @@ const CHECKS = [
   {sec:'Safety Equipment', items:['Fire extinguisher','First aid kit','Spill kit','Cones, barriers & signs','CAT & Genny calibrated','Gas monitor','PPE (gloves, glasses, hi-vis)']},
 ];
 const CLIENTS = ['Irish Water / Uisce Éireann','ESB Networks','Gas Networks Ireland','Limerick City & County Council','Clare County Council','Eir / Openeir','Private client'];
+const SITES = ['SV1021 – Dooradoyle Road, Limerick','SV1034 – Ennis Road, Limerick','SV1047 – Dock Road, Limerick','SV1052 – Raheen Business Park','SV1068 – Castletroy, Limerick','SV1073 – Shannon Free Zone, Co. Clare','SV1089 – Ennis Town Centre, Co. Clare','SV1095 – Newcastle West, Co. Limerick','SV1102 – Nenagh Bypass, Co. Tipperary','SV1118 – Killaloe Bridge, Co. Clare','SV1124 – Annacotty Industrial Estate','SV1136 – O’Connell Street, Limerick'];
 const TIPS = ['Shannon Valley yard, Ballysimon','Mungret licensed facility','Gortadroma landfill','Client skip on site'];
 
 /* ---------- state ---------- */
@@ -366,8 +367,8 @@ function seed(){
       {id:'WA-1041',uid:2,truck:'EV-01',at:iso(y2,7,11),odo:'184,061',hrs:'6,403',vac:'2,898',defects:1,items:{},sig:null,notes:'Lance trigger sticking – reported'},
     ],
     jobs:[
-      {id:'EVJ-0240',uid:1,truck:'EV-01',type:'vac',status:'Completed',client:'ESB Networks',site:'Dooradoyle Rd, Limerick',desc:'Expose MV cable for joint bay, 3 trial holes',crew:[1,3],permit:'PTD-55812',cat:true,marked:true,start:iso(y,8,5),end:iso(y,12,40),holes:'3',depth:'1.2',water:'800',loads:[{tip:TIPS[1],m3:'6'}],photos:2,notes:''},
-      {id:'EVJ-0239',uid:1,truck:'EV-01',type:'drain',status:'Completed',client:'Limerick City & County Council',site:'O’Connell St gullies',desc:'Clean 14 road gullies',crew:[1,3],permit:'',cat:false,marked:false,start:iso(y,13,20),end:iso(y,16,10),holes:'14',depth:'',water:'1500',loads:[{tip:TIPS[0],m3:'4'}],photos:1,notes:''},
+      {id:'EVJ-0240',uid:1,truck:'EV-01',type:'vac',status:'Completed',client:'ESB Networks',site:'SV1021 – Dooradoyle Road, Limerick',desc:'Expose MV cable for joint bay, 3 trial holes',crew:[1,3],permit:'PTD-55812',cat:true,marked:true,start:iso(y,8,5),end:iso(y,12,40),holes:'3',depth:'1.2',water:'800',loads:[{tip:TIPS[1],m3:'6'}],photos:2,notes:''},
+      {id:'EVJ-0239',uid:1,truck:'EV-01',type:'drain',status:'Completed',client:'Limerick City & County Council',site:'SV1136 – O’Connell Street, Limerick',desc:'Clean 14 road gullies',crew:[1,3],permit:'',cat:false,marked:false,start:iso(y,13,20),end:iso(y,16,10),holes:'14',depth:'',water:'1500',loads:[{tip:TIPS[0],m3:'4'}],photos:1,notes:''},
     ],
     signoff:[
       {id:'SO-0318',uid:1,truck:'EV-01',date:y.toISOString().slice(0,10),at:iso(y,17,2),start:'07:00',finish:'17:00',brk:'30',sig:null,eod:{},defects:'',odo:'184,301',hrs:'6,421',vac:'2,912'},
@@ -621,7 +622,8 @@ SCREENS.jobForm=()=>{
     <div class="info"><div>Employee : <b>${esc(first(u.name))}</b></div><div>Date : ${fmtDate(now)}</div><div>Job No : <b>${d.id}</b></div><div>Truck : <b>${S.truck}</b></div></div>
     <label class="lbl strong">Client *</label>
     <select class="sel" onchange="V.draft.client=this.value"><option value="">Choose client...</option>${CLIENTS.map(c=>`<option ${c===d.client?'selected':''}>${esc(c)}</option>`).join('')}</select>
-    <label class="lbl">Site / Address *</label><input class="in" placeholder="Enter site..." value="${esc(d.site)}" oninput="V.draft.site=this.value">
+    <label class="lbl strong">Site *</label>
+    <select class="sel" onchange="V.draft.site=this.value"><option value="">Choose site...</option>${SITES.map(x=>`<option ${x===d.site?'selected':''}>${esc(x)}</option>`).join('')}</select>
     <label class="lbl">Work done *</label><textarea class="in" placeholder="Describe the work carried out..." oninput="V.draft.desc=this.value">${esc(d.desc)}</textarea>
     <div class="grid2">
       <div><label class="lbl">Start time *</label><input class="in" type="time" value="${esc(d.from)}" onchange="V.draft.from=this.value"></div>
@@ -638,7 +640,7 @@ SCREENS.jobForm=()=>{
 };
 function submitJob(){
   const d=V.draft;
-  if(!d.client||!d.site||!d.desc||!d.from||!d.to){d.err='Fill in client, site, work done and both times';return keepScroll(()=>{})}
+  if(!d.client||!d.site||!d.desc||!d.from||!d.to){d.err='Choose a client and site, and fill in work done and both times';return keepScroll(()=>{})}
   const at=t=>{const x=new Date();const[h,m]=t.split(':');x.setHours(+h,+m,0,0);return x.toISOString()};
   if(at(d.to)<=at(d.from)){d.err='Finish time must be after start time';return keepScroll(()=>{})}
   if(!d.sig){d.err='Signature required to finish the job';return keepScroll(()=>{})}
