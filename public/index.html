@@ -239,6 +239,17 @@ textarea.in{min-height:76px;resize:vertical}
 .sum .r span:first-child{color:var(--muted)}
 .sum .r span:last-child{font-weight:600;text-align:right}
 .two-btn{display:flex;gap:10px}
+.sum .r span:last-child{white-space:nowrap}
+.jsum{border:1px solid #ececef;border-left:4px solid var(--brand);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13.5px}
+.jsum:last-child{margin-bottom:0}
+.jsum-top{display:flex;justify-content:space-between;gap:8px}
+.jsum-top b{font-size:15px}
+.jsum-top span{color:var(--muted);font-size:12.5px;white-space:nowrap}
+.jsum-site{font-weight:600;margin-top:4px}
+.jsum-meta{color:var(--muted);font-size:12.5px}
+.jsum-desc{margin-top:6px;color:#333}
+.jsum-foot{display:flex;gap:12px;align-items:center;margin-top:8px;font-size:12.5px;color:var(--muted)}
+.jsum-foot button{margin-left:auto;color:var(--brand);font-weight:700;font-size:12.5px}
 .stepper{display:flex;align-items:center;background:#fff;border:1px solid #dcdce0;border-radius:12px;overflow:hidden;width:170px}
 .stepper button{width:54px;height:48px;font-size:24px;font-weight:600;color:var(--brand)}
 .stepper span{flex:1;text-align:center;font-size:18px;font-weight:700}
@@ -653,7 +664,7 @@ SCREENS.signoff=()=>{
   const done=jobs.filter(j=>j.status==='Completed'),open=jobs.filter(j=>j.status==='Active');
   const loads=done.reduce((n,j)=>n+nLoads(j),0);
   const jobMins=done.reduce((n,j)=>n+(new Date(j.end)-new Date(j.start))/60000,0);
-  const start=c.in?hm(c.in):'07:00';
+  const firstJob=jobs.map(j=>j.start).sort()[0];const start=c.in&&(!firstJob||c.in<firstJob)?hm(c.in):(firstJob?hm(firstJob):'07:00');
   const [sh,sm]=start.split(':').map(Number),[fh,fm]=(d.finish||'0:0').split(':').map(Number);
   const worked=Math.max(0,(fh*60+fm)-(sh*60+sm)-(+d.brk||0));
   const crewIds=[...new Set(jobs.flatMap(j=>j.crew))];
@@ -661,11 +672,19 @@ SCREENS.signoff=()=>{
     <div class="info"><div>Employee : <b>${esc(first(u.name))}</b></div><div>Date : ${fmtDate(new Date())}</div><div>Role : <b>${esc(u.short)}</b></div><div>Truck : <b>${t.id}</b></div></div>
     <div class="panel"><div class="panel-h">Today's Work</div><div class="sum">
       <div class="r"><span>Walk-around</span>${w?`<span style="color:var(--green)">Done ${hm(w.at)}${w.defects?` · ${w.defects} defect(s)`:''}</span>`:`<span style="color:var(--red)">Not done today</span>`}</div>
-      ${done.map(j=>`<div class="r"><span>${j.id} · ${esc(j.site)}</span><span>${dur(j.start,j.end)}</span></div>`).join('')}
       <div class="r"><span>Jobs completed</span><span>${done.length}</span></div>
       <div class="r"><span>Time on jobs</span><span>${Math.floor(jobMins/60)}h ${pad(Math.round(jobMins%60))}m</span></div>
       <div class="r"><span>Loads tipped</span><span>${loads}</span></div>
     </div>${open.length?`<div class="err" style="margin-top:10px">${open.length} job card still in progress – it will be left open.</div>`:''}</div>
+    <div class="panel"><div class="panel-h">Jobs Today <span class="st ok">${done.length} job${done.length===1?'':'s'}</span></div>
+      ${done.length?done.sort((a,b)=>a.start.localeCompare(b.start)).map(j=>`<div class="jsum">
+        <div class="jsum-top"><b>${j.id}</b><span>${hm(j.start)} – ${hm(j.end)} · ${dur(j.start,j.end)}</span></div>
+        <div class="jsum-site">${esc(j.site)}</div>
+        <div class="jsum-meta">${esc(j.client)}</div>
+        <div class="jsum-desc">${esc(j.desc)}</div>
+        <div class="jsum-foot"><span>${nLoads(j)} load${nLoads(j)===1?'':'s'} tipped</span><span>${j.photos||0} photo${j.photos===1?'':'s'}</span>${j.sig?`<span style="color:var(--green);font-weight:600">Signed</span>`:''}<button onclick="viewPdf('job','${j.id}')">View PDF</button></div>
+      </div>`).join(''):`<div class="empty" style="padding:14px"><b style="font-size:14px">No job cards today</b>Add them from Daily Job Card</div>`}
+    </div>
     <div class="panel"><div class="panel-h">Hours</div>
       <div class="grid2" style="grid-template-columns:1fr 1fr 1fr"><div><label class="lbl">Start</label><input class="in" value="${start}" disabled></div>
       <div><label class="lbl">Finish</label><input class="in" type="time" value="${esc(d.finish)}" onchange="V.draft.finish=this.value;keepScroll(()=>{})"></div>
