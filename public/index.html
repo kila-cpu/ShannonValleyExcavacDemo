@@ -239,6 +239,18 @@ textarea.in{min-height:76px;resize:vertical}
 .sum .r span:first-child{color:var(--muted)}
 .sum .r span:last-child{font-weight:600;text-align:right}
 .two-btn{display:flex;gap:10px}
+.map{position:relative;height:170px;border-radius:12px;overflow:hidden;border:1.5px solid #dcdce0;cursor:crosshair}
+.map.empty{border-style:dashed;border-color:var(--brand)}
+.map-svg{width:100%;height:100%;display:block}
+.map-hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(17,28,43,.82);color:#fff;font-size:13px;font-weight:600;padding:8px 14px;border-radius:20px;pointer-events:none;white-space:nowrap}
+.pin{position:absolute;transform:translate(-50%,-100%);pointer-events:none;filter:drop-shadow(0 3px 3px rgba(0,0,0,.25))}
+.loc-btn{margin-top:10px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;border:1.5px solid var(--brand);color:var(--brand);background:#fff;border-radius:12px;padding:11px;font-weight:700;font-size:14.5px}
+.loc-info{display:flex;align-items:center;gap:10px;margin-top:10px;background:var(--green-bg);border-radius:10px;padding:10px 12px;font-size:13px}
+.loc-info b{display:block;color:var(--green)}
+.loc-info span{color:#44464c}
+.loc-info button{margin-left:auto;color:var(--muted);font-weight:600;font-size:12.5px}
+.cust-box{margin-top:18px;background:#fff;border:1px solid #e4e4e6;border-radius:14px;padding:14px}
+.cust-h{font-weight:700;font-size:16px;padding-bottom:6px;border-bottom:2.5px solid var(--brand);display:inline-block}
 .sum .r span:last-child{white-space:nowrap}
 .jsum{border:1px solid #ececef;border-left:4px solid var(--brand);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13.5px}
 .jsum:last-child{margin-bottom:0}
@@ -380,12 +392,12 @@ function seed(){
       {id:'SO-0318',uid:1,truck:'EV-01',date:y.toISOString().slice(0,10),at:iso(y,17,2),start:'07:00',finish:'17:00',brk:'30',sig:null,eod:{},defects:'',odo:'184,301',hrs:'6,421',vac:'2,912'},
       {id:'SO-0317',uid:3,truck:'EV-01',date:y.toISOString().slice(0,10),at:iso(y,17,4),start:'07:00',finish:'17:00',brk:'30',sig:null,eod:{},defects:'',odo:'',hrs:'',vac:''},
     ],
-    seq:{wa:1043,jc:241,so:319}
+    seq:{wa:1043,jc:241,so:319}, customers:[]
   };
 }
-let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){} if(!S) S=seed();
+let S; try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){} if(!S) S=seed(); S.customers=S.customers||[];
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
-function resetDemo(){localStorage.removeItem(KEY);S=seed();save();go('signin')}
+function resetDemo(){localStorage.removeItem(KEY);S=seed();S.customers=[];save();go('signin')}
 
 /* ui state (not persisted) */
 let V={screen:'login', pickUser:null, pin:'', loginErr:'', tab:'home', filter:'All', q:'', draft:null, step:0, sheet:null, sig:null, pdf:null};
@@ -440,6 +452,9 @@ const I={
   plus:'<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 3v12M3 9h12"/></svg>',
   trash:'<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h12M7 5V3h4v2M5 5l1 11h6l1-11"/></svg>',
   shield:'<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 1.5l6 2.5v5c0 4-2.6 6.6-6 7.5-3.4-.9-6-3.5-6-7.5V4z"/></svg>',
+  pinMark:'<svg width="34" height="42" viewBox="0 0 34 42"><path d="M17 41s14-13.2 14-24A14 14 0 003 17c0 10.8 14 24 14 24z" fill="#ed1523" stroke="#fff" stroke-width="2"/><circle cx="17" cy="17" r="5.5" fill="#fff"/></svg>',
+  pinSm:'<svg width="22" height="22" viewBox="0 0 24 24" fill="#ed1523"><path d="M12 22s8-7.6 8-13.5a8 8 0 00-16 0C4 14.4 12 22 12 22z"/><circle cx="12" cy="8.5" r="3" fill="#fff"/></svg>',
+  target:'<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="9" r="5.5"/><circle cx="9" cy="9" r="1.5" fill="currentColor"/><path d="M9 1v2.5M9 14.5V17M1 9h2.5M14.5 9H17"/></svg>',
   check3:'<svg width="40" height="40" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21l8 8 16-18"/></svg>',
 };
 const statusbar=()=>{const d=new Date();return `<div class="status"><span>${pad(d.getHours())}:${pad(d.getMinutes())}</span><span class="icons"><svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.2c2.3 0 4.4.9 6 2.4l1.3-1.4A10.4 10.4 0 008 .3 10.4 10.4 0 00.7 3.2L2 4.6a8.5 8.5 0 016-2.4zM8 6c1.3 0 2.4.5 3.3 1.3l1.3-1.4A6.6 6.6 0 008 4.1 6.6 6.6 0 003.4 5.9l1.3 1.4C5.6 6.5 6.7 6 8 6zm0 3.5L6.2 8.4a2.6 2.6 0 013.6 0z"/></svg><svg width="26" height="13" viewBox="0 0 26 13" fill="none"><rect x=".5" y=".5" width="22" height="12" rx="3.5" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="15" height="9" rx="2" fill="currentColor"/><path d="M24 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" fill="currentColor" opacity=".4"/></svg></span></div>`};
@@ -618,7 +633,7 @@ SCREENS.jobList=()=>{
   </div><div class="pinned"><button class="bar-btn" onclick="startJob()">+ New Job Card</button></div>`;
 };
 function startJob(){
-  V.draft={kind:'job',id:'EVJ-'+String(S.seq.jc).padStart(4,'0'),client:'',site:'',desc:'',from:hm(new Date()),to:'',photos:0,sig:null,err:''};
+  V.draft={kind:'job',id:'EVJ-'+String(S.seq.jc).padStart(4,'0'),client:'',site:'',desc:'',from:hm(new Date()),to:'',photos:0,sig:null,loc:null,custName:'',csig:null,err:''};
   go('jobForm');
 }
 SCREENS.jobForm=()=>{
@@ -626,7 +641,7 @@ SCREENS.jobForm=()=>{
   return `${subHeader('New Job Card',"V.draft=null;go('jobList')")}<div class="body"><div class="form">
     <div class="info"><div>Employee : <b>${esc(first(u.name))}</b></div><div>Date : ${fmtDate(now)}</div><div>Job No : <b>${d.id}</b></div><div>Truck : <b>${S.truck}</b></div></div>
     <label class="lbl strong">Client *</label>
-    <select class="sel" onchange="V.draft.client=this.value"><option value="">Choose client...</option>${CLIENTS.map(c=>`<option ${c===d.client?'selected':''}>${esc(c)}</option>`).join('')}</select>
+    <select class="sel" onchange="pickClient(this.value)"><option value="">Choose client...</option>${allClients().map(c=>`<option ${c===d.client?'selected':''}>${esc(c)}</option>`).join('')}<option value="__new">+ Add new customer</option></select>
     <label class="lbl strong">Site *</label>
     <select class="sel" onchange="V.draft.site=this.value"><option value="">Choose site...</option>${SITES.map(x=>`<option ${x===d.site?'selected':''}>${esc(x)}</option>`).join('')}</select>
     <label class="lbl">Work done *</label><textarea class="in" placeholder="Describe the work carried out..." oninput="V.draft.desc=this.value">${esc(d.desc)}</textarea>
@@ -636,8 +651,18 @@ SCREENS.jobForm=()=>{
     </div>
     <div class="photos-h">${I.camSm}Photos (${d.photos}/6)</div>
     <div class="photos">${Array.from({length:d.photos},(_,i)=>`<div class="ph filled">${I.camSm}<small>JOB_${3100+i}</small></div>`).join('')}${d.photos<6?`<button class="ph" onclick="V.draft.photos++;keepScroll(()=>{})">${I.cam}Add Photo</button>`:''}</div>
-    <label class="lbl">Signature *</label>
-    <button class="sig-row ${d.sig?'signed':''}" onclick="sheet('sign',{target:'job'})">${d.sig?I.tick:I.penFill}${d.sig?'Signed':'Add Signature'}${d.sig?`<img class="sig-thumb" src="${d.sig}">`:`<span class="chev">${I.chev}</span>`}</button>
+    <label class="lbl strong">Job Location *</label>
+    <div class="map ${d.loc?'':'empty'}" onclick="tapPin(event)">${MAP_SVG}${d.loc?`<div class="pin" style="left:${d.loc.x}%;top:${d.loc.y}%">${I.pinMark}</div>`:`<div class="map-hint">Tap the map to drop a pin</div>`}</div>
+    <button class="loc-btn" onclick="useMyLocation()">${I.target}Use my current location</button>
+    ${d.loc?`<div class="loc-info">${I.pinSm}<div><b>Pin dropped</b><span>${d.loc.lat.toFixed(5)}, ${d.loc.lng.toFixed(5)} · ${d.loc.src} · ${hm(d.loc.at)}</span></div><button onclick="V.draft.loc=null;keepScroll(()=>{})">Clear</button></div>`:''}
+    <label class="lbl">Operator Signature *</label>
+    <button class="sig-row ${d.sig?'signed':''}" onclick="sheet('sign',{target:'job'})">${d.sig?I.tick:I.penFill}${d.sig?'Signed by '+esc(first(u.name)):'Add Signature'}${d.sig?`<img class="sig-thumb" src="${d.sig}">`:`<span class="chev">${I.chev}</span>`}</button>
+    <div class="cust-box">
+      <div class="cust-h">Customer Sign-Off</div>
+      <label class="lbl" style="margin-top:6px">Customer name *</label><input class="in" placeholder="Name of person signing" value="${esc(d.custName)}" oninput="V.draft.custName=this.value">
+      <label class="lbl">Customer Signature *</label>
+      <button class="sig-row ${d.csig?'signed':''}" onclick="if(!V.draft.custName.trim()){V.draft.err='Enter the customer name first';return keepScroll(()=>{})}sheet('sign',{target:'cust'})">${d.csig?I.tick:I.penFill}${d.csig?'Signed by '+esc(d.custName):'Add Customer Signature'}${d.csig?`<img class="sig-thumb" src="${d.csig}">`:`<span class="chev">${I.chev}</span>`}</button>
+    </div>
     ${d.err?`<div class="err">${esc(d.err)}</div>`:''}
   </div></div><div class="fixed-submit"><button class="submit" onclick="submitJob()">Submit</button></div>`;
 };
@@ -646,10 +671,42 @@ function submitJob(){
   if(!d.client||!d.site||!d.desc||!d.from||!d.to){d.err='Choose a client and site, and fill in work done and both times';return keepScroll(()=>{})}
   const at=t=>{const x=new Date();const[h,m]=t.split(':');x.setHours(+h,+m,0,0);return x.toISOString()};
   if(at(d.to)<=at(d.from)){d.err='Finish time must be after start time';return keepScroll(()=>{})}
-  if(!d.sig){d.err='Signature required to finish the job';return keepScroll(()=>{})}
-  S.jobs.push({id:d.id,uid:S.userId,truck:S.truck,status:'Completed',client:d.client,site:d.site,desc:d.desc,crew:[S.userId],start:at(d.from),end:at(d.to),photos:d.photos,sig:d.sig});
+  if(!d.loc){d.err='Drop a pin for the job location';return keepScroll(()=>{})}
+  if(!d.sig){d.err='Operator signature required to finish the job';return keepScroll(()=>{})}
+  if(!d.custName.trim()||!d.csig){d.err='Customer name and signature required';return keepScroll(()=>{})}
+  S.jobs.push({id:d.id,uid:S.userId,truck:S.truck,status:'Completed',client:d.client,site:d.site,desc:d.desc,crew:[S.userId],start:at(d.from),end:at(d.to),photos:d.photos,sig:d.sig,loc:d.loc,custName:d.custName.trim(),csig:d.csig});
   S.seq.jc++;save();V.draft=null;go('jobList');toast('Job card submitted');
 }
+
+const allClients=()=>[...CLIENTS,...S.customers.filter(c=>!CLIENTS.includes(c))];
+function pickClient(v){if(v==='__new'){sheet('newCust');return}V.draft.client=v}
+function saveCustomer(){
+  const n=document.getElementById('nc-name').value.trim();
+  if(!n){document.getElementById('nc-err').textContent='Enter the customer name';return}
+  if(!allClients().includes(n)){S.customers.push(n);save()}
+  V.draft.client=n;closeSheet();toast('Customer added: '+n);
+}
+const MAP_C={lat:52.6638,lng:-8.6267};
+function tapPin(e){
+  const b=e.currentTarget.getBoundingClientRect();
+  const x=(e.clientX-b.left)/b.width*100,y=(e.clientY-b.top)/b.height*100;
+  V.draft.loc={x,y,lat:MAP_C.lat-(y-50)*0.00006,lng:MAP_C.lng+(x-50)*0.0001,src:'Dropped pin',at:new Date().toISOString()};
+  V.draft.err='';keepScroll(()=>{});
+}
+function useMyLocation(){
+  const set=(lat,lng,src)=>{V.draft.loc={x:50,y:50,lat,lng,src,at:new Date().toISOString()};V.draft.err='';keepScroll(()=>{})};
+  const fake=()=>set(MAP_C.lat+(Math.random()-.5)*0.004,MAP_C.lng+(Math.random()-.5)*0.006,'GPS');
+  if(!navigator.geolocation)return fake();
+  toast('Finding your location...');
+  navigator.geolocation.getCurrentPosition(p=>set(p.coords.latitude,p.coords.longitude,'GPS ±'+Math.round(p.coords.accuracy)+' m'),fake,{timeout:6000,maximumAge:60000});
+}
+const MAP_SVG=`<svg class="map-svg" viewBox="0 0 340 170" preserveAspectRatio="xMidYMid slice"><rect width="340" height="170" fill="#eef1f4"/>
+<g fill="#e1e6eb"><rect x="10" y="10" width="70" height="40" rx="3"/><rect x="95" y="10" width="60" height="40" rx="3"/><rect x="170" y="10" width="80" height="40" rx="3"/><rect x="10" y="65" width="70" height="45" rx="3"/><rect x="95" y="65" width="60" height="45" rx="3"/><rect x="265" y="65" width="65" height="45" rx="3"/><rect x="10" y="125" width="70" height="40" rx="3"/><rect x="95" y="125" width="60" height="40" rx="3"/></g>
+<rect x="170" y="65" width="80" height="45" rx="3" fill="#d7ead6"/><rect x="265" y="10" width="65" height="40" rx="3" fill="#d7ead6"/>
+<path d="M150 170 C180 140 200 130 240 128 S320 120 340 100 L340 170Z" fill="#c8dcf0"/>
+<g stroke="#fff" stroke-linecap="round"><path d="M0 57h340M88 0v170M162 0v130M258 0v115" stroke-width="7"/><path d="M0 117h250M0 57" stroke-width="5"/></g>
+<path d="M0 57h340" stroke="#f6d77a" stroke-width="3"/>
+<text x="6" y="53" font-size="7" fill="#8a919b" font-family="Arial">R445 Dublin Rd</text><text x="268" y="160" font-size="7" fill="#6d93b8" font-family="Arial" font-style="italic">River Shannon</text></svg>`;
 
 /* ---------- SIGN-OFF ---------- */
 const EOD=['Debris tank emptied & rinsed','Filters / cyclone cleaned','Hoses, boom & lance stowed','Truck washed down','Water tank level noted','Truck parked & locked, keys returned'];
@@ -674,7 +731,7 @@ SCREENS.signoff=()=>{
         <div class="jsum-site">${esc(j.site)}</div>
         <div class="jsum-meta">${esc(j.client)}</div>
         <div class="jsum-desc">${esc(j.desc)}</div>
-        <div class="jsum-foot"><span>${j.photos||0} photo${j.photos===1?'':'s'}</span>${j.sig?`<span style="color:var(--green);font-weight:600">Signed</span>`:''}<button onclick="viewPdf('job','${j.id}')">View PDF</button></div>
+        <div class="jsum-foot"><span>${j.photos||0} photo${j.photos===1?'':'s'}</span>${j.loc?`<span>Pinned</span>`:''}${j.csig?`<span style="color:var(--green);font-weight:600">Customer signed</span>`:''}<button onclick="viewPdf('job','${j.id}')">View PDF</button></div>
       </div>`).join(''):`<div class="empty" style="padding:14px"><b style="font-size:14px">No job cards today</b>Add them from Daily Job Card</div>`}
     </div>
     <div class="panel"><div class="panel-h">Hours</div>
@@ -774,8 +831,8 @@ SCREENS.pdf=()=>{
     <table><tr><th>Item</th><th style="width:60px">Checked</th><th>Remark</th></tr>${CHECKS.map(s=>`<tr><td class="sh2" colspan="3">${s.sec}</td></tr>`+s.items.map((it,i)=>{const v=(w.items||{})[s.sec+i]||'ok';return `<tr><td>${it}</td><td style="color:${v==='no'?'#d92d20':'#17a24a'};font-weight:700">${v==='no'?'DEFECT':'OK'}</td><td>${esc((w.rem||{})[s.sec+i]||'')}</td></tr>`}).join('')).join('')}</table>
     <h4>Remarks</h4><div>${esc(w.notes)||'—'}</div><h4>Signature</h4>${w.sig?`<img src="${w.sig}">`:`<i style="color:#999">${esc(emp(w.uid).name)} (signed on device)</i>`}`;
   } else if(kind==='job'){const j=S.jobs.find(x=>x.id===id);title=j.id;
-    html=head('Daily Job Card',j.id)+`<table><tr><td><b>Employee</b><br>${esc(emp(j.uid).name)}</td><td><b>Truck</b><br>${j.truck}</td></tr><tr><td><b>Client</b><br>${esc(j.client)}</td><td><b>Site</b><br>${esc(j.site)}</td></tr><tr><td><b>Date</b><br>${fmtDate(j.start)}</td><td><b>Time</b><br>${hm(j.start)} – ${hm(j.end)} (${dur(j.start,j.end)})</td></tr><tr><td colspan="2"><b>Work done</b><br>${esc(j.desc)}</td></tr><tr><td colspan="2"><b>Photos</b><br>${j.photos||0}</td></tr></table>
-    <h4>Signature</h4>${j.sig?`<img src="${j.sig}">`:`<i style="color:#999">${esc(emp(j.uid).name)} (signed on device)</i>`}`;
+    html=head('Daily Job Card',j.id)+`<table><tr><td><b>Employee</b><br>${esc(emp(j.uid).name)}</td><td><b>Truck</b><br>${j.truck}</td></tr><tr><td><b>Client</b><br>${esc(j.client)}</td><td><b>Site</b><br>${esc(j.site)}</td></tr><tr><td><b>Date</b><br>${fmtDate(j.start)}</td><td><b>Time</b><br>${hm(j.start)} – ${hm(j.end)} (${dur(j.start,j.end)})</td></tr><tr><td colspan="2"><b>Work done</b><br>${esc(j.desc)}</td></tr><tr><td><b>Photos</b><br>${j.photos||0}</td><td><b>Job location</b><br>${j.loc?`${j.loc.lat.toFixed(5)}, ${j.loc.lng.toFixed(5)}<br><a href="https://maps.google.com/?q=${j.loc.lat},${j.loc.lng}" target="_blank" style="color:var(--brand)">Open in Maps</a>`:'—'}</td></tr></table>
+    <table><tr><th>Operator signature</th><th>Customer signature</th></tr><tr><td>${j.sig?`<img src="${j.sig}">`:`<i style="color:#999">signed on device</i>`}<br>${esc(emp(j.uid).name)}</td><td>${j.csig?`<img src="${j.csig}">`:`<i style="color:#999">signed on device</i>`}<br>${esc(j.custName||'—')}</td></tr></table>`;
   } else {const s=S.signoff.find(x=>x.id===id),jobs=S.jobs.filter(j=>j.crew.includes(s.uid)&&j.start.slice(0,10)===s.date&&j.status==='Completed');title=s.id;
     html=head('End of Day Sheet',s.id)+`<table><tr><td><b>Employee</b><br>${esc(emp(s.uid).name)}</td><td><b>Role on truck</b><br>${esc(emp(s.uid).role)}</td></tr><tr><td><b>Truck</b><br>${s.truck}</td><td><b>Date</b><br>${fmtDate(s.at)}</td></tr><tr><td><b>Hours</b><br>${s.start} – ${s.finish}, ${s.brk} min break</td><td><b>Closing readings</b><br>${s.odo?esc(s.odo)+' km · '+esc(s.hrs)+' hrs · '+esc(s.vac)+' vac':'—'}</td></tr></table>
     <h4>Jobs</h4><table><tr><th>Job</th><th>Site</th><th>Time</th></tr>${jobs.map(j=>`<tr><td>${j.id}</td><td>${esc(j.site)}</td><td>${dur(j.start,j.end)}</td></tr>`).join('')||'<tr><td colspan="3">—</td></tr>'}</table>
@@ -791,17 +848,23 @@ SCREENS.pdf=()=>{
 const SHEETS={};
 SHEETS.users=()=>`<div class="scrim" onclick="if(event.target===this)closeSheet()"><div class="sheet"><div class="grab"></div><h3>Select User</h3><div class="sub">All employees · role shown is for ${truck().name}</div>
   <div class="user-list">${EMPLOYEES.map(e=>`<button class="user-row" onclick="V.pickUser=${e.id};V.loginErr='';V.sheet=null;render();setTimeout(()=>document.getElementById('pin').focus(),50)"><span class="av">${ini(e.name)}</span><div><div class="nm">${esc(e.name)}</div><div class="rl">${esc(e.role)}</div></div>${V.pickUser===e.id?`<span class="tick">${I.tick}</span>`:''}</button>`).join('')}</div></div></div>`;
+SHEETS.newCust=()=>`<div class="scrim" onclick="if(event.target===this)closeSheet()"><div class="sheet"><div class="grab"></div><h3>Add New Customer</h3><div class="sub">They will be added to the client list</div>
+  <label class="lbl">Customer name *</label><input class="in" id="nc-name" placeholder="e.g. Murphy Construction Ltd" onkeydown="if(event.key==='Enter')saveCustomer()">
+  <label class="lbl">Contact name</label><input class="in" placeholder="Optional">
+  <label class="lbl">Phone</label><input class="in" type="tel" placeholder="Optional">
+  <div class="err" id="nc-err"></div>
+  <div class="sheet-btns"><button class="b-cancel" onclick="closeSheet()">Cancel</button><button class="b-go" onclick="saveCustomer()">Add Customer</button></div></div></div>`;
 SHEETS.clockout=()=>{const c=clockRec();return `<div class="scrim" onclick="if(event.target===this)closeSheet()"><div class="sheet"><div class="grab"></div><h3>Clock Out</h3><div class="sub">${mySignToday()?'':'You haven’t signed off today. Clocking out from End of Day Sign-Off is recommended.'}</div>
   <div class="sum"><div class="r"><span>Truck</span><span>${truck().name}</span></div><div class="r"><span>Clocked in</span><span>${hm(c.in)}</span></div><div class="r"><span>Now</span><span>${hm(new Date())}</span></div></div>
   <div class="sheet-btns"><button class="b-cancel" onclick="closeSheet()">Cancel</button>${!mySignToday()?`<button class="b-go" onclick="go('signoff')">Go to Sign-Off</button>`:`<button class="b-dark" onclick="S.clock[ck()].out=new Date().toISOString();save();closeSheet();toast('Clocked out')">Clock Out</button>`}</div></div></div>`};
 SHEETS.switch=()=>`<div class="scrim" onclick="if(event.target===this)closeSheet()"><div class="sheet"><div class="grab"></div><h3>Switch Truck</h3><div class="sub">Move to another Excavac unit. Your role stays the same.</div>
   ${TRUCKS.map(t=>`<button class="type-opt" style="${t.id===S.truck?'border-color:var(--brand)':''}" onclick="S.truck='${t.id}';save();closeSheet();toast('Switched to ${t.name}')"><span class="ic">${I.truck}</span><div><b>${t.name}</b><span>${t.reg} · ${t.make}</span></div>${t.id===S.truck?`<span style="margin-left:auto;color:var(--brand)">${I.tick}</span>`:''}</button>`).join('')}
   <div class="sheet-btns"><button class="b-cancel" onclick="closeSheet()">Cancel</button></div></div></div>`;
-SHEETS.sign=()=>`<div class="scrim"><div class="sheet"><div class="grab"></div><h3>Add Signature</h3><div class="sub">${esc(me().name)} · ${esc(me().role)}</div>
+SHEETS.sign=()=>`<div class="scrim"><div class="sheet"><div class="grab"></div><h3>${V.sheet.target==='cust'?'Customer Signature':'Add Signature'}</h3><div class="sub">${V.sheet.target==='cust'?esc(V.draft.custName)+' · Customer':esc(me().name)+' · '+esc(me().role)}</div>
   <div class="sig-pad-wrap"><canvas id="pad"></canvas><div class="sig-line"></div><div class="sig-ph" id="padph">Sign here with your finger</div></div>
-  <div class="sig-tools"><span>${V.sheet.target==='job'?'Signature confirms this job is complete':'Signature confirms the checks above'}</span><button onclick="clearPad()">Clear</button></div>
-  <div class="sheet-btns"><button class="b-cancel" onclick="closeSheet()">Cancel</button><button class="b-go" onclick="const s=padData();if(!s)return;V.draft.sig=s;V.draft.err='';closeSheet()">Save</button></div></div></div>`;
-SHEETS.sign.after=()=>initPad('#pad',V.draft.sig);
+  <div class="sig-tools"><span>${V.sheet.target==='cust'?'Customer confirms the work was carried out':V.sheet.target==='job'?'Signature confirms this job is complete':'Signature confirms the checks above'}</span><button onclick="clearPad()">Clear</button></div>
+  <div class="sheet-btns"><button class="b-cancel" onclick="closeSheet()">Cancel</button><button class="b-go" onclick="const s=padData();if(!s)return;V.draft[V.sheet.target==='cust'?'csig':'sig']=s;V.draft.err='';closeSheet()">Save</button></div></div></div>`;
+SHEETS.sign.after=()=>initPad('#pad',V.sheet.target==='cust'?V.draft.csig:V.draft.sig);
 
 /* ---------- boot ---------- */
 go(S.userId?'home':'signin');
